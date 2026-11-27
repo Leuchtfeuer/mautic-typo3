@@ -37,6 +37,8 @@ All Changes
 
 This is a list of all changes in this release::
 
+    2026-11-27 [SECURITY] Do not log raw exception message on token refresh failure [TER-532] (Commit 440c86c by Sebastian Afeldt)
+    2026-11-27 [TASK] Exclude tests from TER archive [TER-532] (Commit 86fe4ea by Sebastian Afeldt)
     2026-11-27 Merge pull request #9 from Leuchtfeuer/feature/TER-532 (Commit b837f01 by Sebastian Afeldt)
     2026-11-25 [TASK] Fall back to default for invalid timeout values and tidy up [TER-532] (Commit 784570d by Sebastian Afeldt)
     2026-11-25 [TASK] Log each Mautic failure once and create authorize service via makeInstance [TER-532] (Commit c58a844 by Sebastian Afeldt)
