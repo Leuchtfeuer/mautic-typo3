@@ -121,7 +121,7 @@ class AuthorizeMiddleware implements MiddlewareInterface, LoggerAwareInterface
                 $error = $this->tagRepository->synchronizeTags();
                 if ($error instanceof TagSynchronizationError) {
                     return new Response(
-                        $this->getStream($this->tagSynchronizationNotifier->getTitle(), $this->tagSynchronizationNotifier->getMessage($error)),
+                        $this->getStream($this->tagSynchronizationNotifier->getTitle(), $this->tagSynchronizationNotifier->getMessageWithoutHost()),
                         400
                     );
                 }

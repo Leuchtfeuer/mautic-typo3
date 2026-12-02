@@ -34,6 +34,7 @@ final class TagSynchronizationNotifierTest extends UnitTestCase
         'tags.error.httpStatus' => 'Mautic responded with HTTP %2$d. See the TYPO3 log for details.',
         'tags.notCreated.title' => 'Tag not created',
         'tags.notCreated' => 'Tag "%s" was not created.',
+        'tags.error.notSynchronized' => 'The connection to Mautic works, but the tags could not be synchronized. Click "Synchronize Tags" at the tags field in the page properties.',
         'tags.missingInMautic' => 'The tag "%s" could not be created in Mautic. Create it directly in Mautic, then click "Synchronize Tags" at the tags field in the page properties.',
     ];
 
@@ -80,6 +81,15 @@ final class TagSynchronizationNotifierTest extends UnitTestCase
             'HTTP 500',
             $this->subject->getMessage(new TagSynchronizationError(500, 'mautic.invalid'))
         );
+    }
+
+    #[Test]
+    public function messageWithoutHostNamesNeitherHostNorCode(): void
+    {
+        $message = $this->subject->getMessageWithoutHost();
+
+        self::assertStringStartsWith('The connection to Mautic works, but the tags could not be synchronized.', $message);
+        self::assertStringNotContainsString('mautic.invalid', $message);
     }
 
     #[Test]

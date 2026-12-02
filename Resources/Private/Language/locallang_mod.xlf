@@ -145,6 +145,9 @@
             <trans-unit id="tags.error.httpStatus">
                 <source>Mautic responded with HTTP %2$d. See the TYPO3 log for details.</source>
             </trans-unit>
+            <trans-unit id="tags.error.notSynchronized">
+                <source>The connection to Mautic works, but the tags could not be synchronized. Click "Synchronize Tags" at the tags field in the page properties.</source>
+            </trans-unit>
             <trans-unit id="tags.notCreated.title">
                 <source>Tag not created</source>
             </trans-unit>

@@ -39,6 +39,11 @@ class TagSynchronizationNotifier
         return sprintf($this->translate($error->getMessageKey()), $error->host, $error->code);
     }
 
+    public function getMessageWithoutHost(): string
+    {
+        return $this->translate('tags.error.notSynchronized');
+    }
+
     public function addFlashMessage(TagSynchronizationError $error, bool $storeInSession, string $notCreatedTagTitle = ''): void
     {
         if ($notCreatedTagTitle === '') {
