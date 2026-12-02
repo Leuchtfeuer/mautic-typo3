@@ -16,6 +16,9 @@ services:
   Leuchtfeuer\Mautic\Http\MauticHttpClient:
     public: true
 
+  Leuchtfeuer\Mautic\Service\TagSynchronizationNotifier:
+    public: true
+
   Leuchtfeuer\Mautic\EventListener\SynchronizeMauticData:
     tags:
       - name: event.listener

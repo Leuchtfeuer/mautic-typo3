@@ -130,6 +130,30 @@
             <trans-unit id="module.save">
                 <source>Save Configuration</source>
             </trans-unit>
+            <trans-unit id="tags.error.title">
+                <source>Tags not synchronized</source>
+            </trans-unit>
+            <trans-unit id="tags.error.unreachable">
+                <source>Mautic at %1$s is not reachable. Run "Synchronize Tags" again later.</source>
+            </trans-unit>
+            <trans-unit id="tags.error.unauthorized">
+                <source>Mautic denied access. Authorize the API connection again in the Mautic module.</source>
+            </trans-unit>
+            <trans-unit id="tags.error.forbidden">
+                <source>The Mautic API user is not permitted to access tags. Grant the permission in Mautic.</source>
+            </trans-unit>
+            <trans-unit id="tags.error.httpStatus">
+                <source>Mautic responded with HTTP %2$d. See the TYPO3 log for details.</source>
+            </trans-unit>
+            <trans-unit id="tags.notCreated.title">
+                <source>Tag not created</source>
+            </trans-unit>
+            <trans-unit id="tags.notCreated">
+                <source>Tag "%s" was not created.</source>
+            </trans-unit>
+            <trans-unit id="tags.missingInMautic">
+                <source>The tag "%s" could not be created in Mautic. Create it directly in Mautic, then click "Synchronize Tags" at the tags field in the page properties.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

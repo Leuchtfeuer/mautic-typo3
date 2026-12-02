@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Leuchtfeuer\Mautic\EventListener;
 
+use Leuchtfeuer\Mautic\Domain\Model\Dto\TagSynchronizationError;
 use Leuchtfeuer\Mautic\Domain\Repository\SegmentRepository;
 use Leuchtfeuer\Mautic\Domain\Repository\TagRepository;
+use Leuchtfeuer\Mautic\Service\TagSynchronizationNotifier;
 use TYPO3\CMS\Backend\Controller\Event\AfterFormEnginePageInitializedEvent;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -25,7 +27,10 @@ class SynchronizeMauticData
         $body = $event->getRequest()->getParsedBody();
 
         if (isset($body['tx_mautic_domain_model_tag']) && (bool)$body['tx_mautic_domain_model_tag']['updateTags']) {
-            GeneralUtility::makeInstance(TagRepository::class)->synchronizeTags();
+            $error = GeneralUtility::makeInstance(TagRepository::class)->synchronizeTags();
+            if ($error instanceof TagSynchronizationError) {
+                GeneralUtility::makeInstance(TagSynchronizationNotifier::class)->addFlashMessage($error, true);
+            }
         }
 
         if (isset($body['tx_marketingautomation_segments']) && (bool)$body['tx_marketingautomation_segments']['updateSegments']) {
