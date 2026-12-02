@@ -62,8 +62,7 @@ final class MauticHttpClient implements ClientInterface, LoggerAwareInterface
 
         $timeout = $this->configuration->getTimeout();
         if ($timeout > 0) {
-            $options['timeout'] = $timeout;
-            $options['connect_timeout'] = $timeout;
+            $options += ['timeout' => $timeout, 'connect_timeout' => $timeout];
         }
 
         try {
