@@ -35,6 +35,7 @@ final class TagSynchronizationNotifierTest extends UnitTestCase
         'tags.notCreated.title' => 'Tag not created',
         'tags.notCreated' => 'Tag "%s" was not created.',
         'tags.error.notSynchronized' => 'The connection to Mautic works, but the tags could not be synchronized. Click "Synchronize Tags" at the tags field in the page properties.',
+        'tags.possiblyCreated' => 'Tag "%s" was possibly created in Mautic, but could not be synchronized and was removed from TYPO3. It appears after the next successful synchronization.',
         'tags.missingInMautic' => 'The tag "%s" could not be created in Mautic. Create it directly in Mautic, then click "Synchronize Tags" at the tags field in the page properties.',
     ];
 
@@ -113,6 +114,19 @@ final class TagSynchronizationNotifierTest extends UnitTestCase
         self::assertStringStartsWith('Tag "Newsletter" was not created. Mautic at mautic.invalid', $message->getMessage());
         self::assertSame('Tag not created', $message->getTitle());
         self::assertFalse($message->isSessionMessage());
+    }
+
+    #[Test]
+    public function possiblyCreatedMessageNamesTagAndReasonAndIsStoredInSession(): void
+    {
+        $this->subject->addTagPossiblyCreatedMessage(new TagSynchronizationError(0, 'mautic.invalid'), 'Newsletter');
+
+        $message = $this->enqueuedMessages[0];
+        self::assertSame('Tags not synchronized', $message->getTitle());
+        self::assertStringStartsWith('Tag "Newsletter" was possibly created in Mautic', $message->getMessage());
+        self::assertStringContainsString('Mautic at mautic.invalid is not reachable.', $message->getMessage());
+        self::assertSame(ContextualFeedbackSeverity::ERROR, $message->getSeverity());
+        self::assertTrue($message->isSessionMessage());
     }
 
     #[Test]

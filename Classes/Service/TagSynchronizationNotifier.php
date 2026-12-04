@@ -58,6 +58,15 @@ class TagSynchronizationNotifier
         );
     }
 
+    public function addTagPossiblyCreatedMessage(TagSynchronizationError $error, string $tagTitle): void
+    {
+        $this->enqueue(
+            sprintf($this->translate('tags.possiblyCreated'), $tagTitle) . ' ' . $this->getMessage($error),
+            $this->getTitle(),
+            true
+        );
+    }
+
     public function addTagMissingInMauticMessage(string $tagTitle): void
     {
         $this->enqueue(

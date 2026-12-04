@@ -80,13 +80,15 @@ final class TCEmainHookTest extends UnitTestCase
     }
 
     #[Test]
-    public function failedSynchronizationRemovesTagAndReportsIt(): void
+    public function failedSynchronizationRemovesTagAndReportsItAsPossiblyCreated(): void
     {
         $this->requestFactory->method('request')->willReturn(new Response(200));
         $error = new TagSynchronizationError(401, 'mautic.invalid');
         $this->tagRepository->method('synchronizeTags')->willReturn($error);
         $this->expectTagRecordIsDeleted();
-        $this->registerNotifier()->expects(self::once())->method('addFlashMessage')->with($error, true, 'Newsletter');
+        $notifier = $this->registerNotifier();
+        $notifier->expects(self::once())->method('addTagPossiblyCreatedMessage')->with($error, 'Newsletter');
+        $notifier->expects(self::never())->method('addFlashMessage');
 
         $this->createTag();
     }

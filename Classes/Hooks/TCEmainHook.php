@@ -56,7 +56,7 @@ class TCEmainHook
         $error = $tagRepository->synchronizeTags();
         if ($error instanceof TagSynchronizationError) {
             $this->deleteTagRecord((int)$dataHandler->substNEWwithIDs[$id]);
-            GeneralUtility::makeInstance(TagSynchronizationNotifier::class)->addFlashMessage($error, true, $title);
+            GeneralUtility::makeInstance(TagSynchronizationNotifier::class)->addTagPossiblyCreatedMessage($error, $title);
             return;
         }
 
