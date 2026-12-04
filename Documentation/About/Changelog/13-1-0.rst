@@ -27,13 +27,17 @@ Changed
   content
 * An unreachable Mautic instance is logged as a warning once per page request
 * The PHP extension ``curl`` is now required
+* ``TagRepository::findAll()`` has been removed
+* ``TagRepository::synchronizeTags()`` now returns ``?TagSynchronizationError`` instead of ``void``. Classes that
+  override this method need to adjust their signature
 
 Fixed
 =====
 
 * Request bodies are forwarded to Mautic as a stream, so large asset uploads are no longer held in memory completely
 * Tags in TYPO3 stay unchanged when synchronizing them from Mautic fails. The backend shows the reason and what to do
-  next; a newly created tag that cannot be created in Mautic is removed again
+  next; a newly created tag that cannot be created in Mautic is removed again. If only the synchronization afterwards
+  fails, the backend points out that the tag may already exist in Mautic and appears after the next synchronization
 * Large assets are downloaded completely as long as Mautic keeps sending data. The download is written directly to a
   temporary file and aborts only when the transfer stalls for longer than the configured ``timeout``
 
