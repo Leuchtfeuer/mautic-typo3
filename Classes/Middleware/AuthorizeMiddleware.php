@@ -13,12 +13,14 @@ declare(strict_types=1);
 
 namespace Leuchtfeuer\Mautic\Middleware;
 
+use Leuchtfeuer\Mautic\Domain\Model\Dto\TagSynchronizationError;
 use Leuchtfeuer\Mautic\Domain\Model\Dto\YamlConfiguration;
 use Leuchtfeuer\Mautic\Domain\Repository\SegmentRepository;
 use Leuchtfeuer\Mautic\Domain\Repository\TagRepository;
 use Leuchtfeuer\Mautic\Mautic\AuthorizationFactory;
 use Leuchtfeuer\Mautic\Mautic\OAuth;
 use Leuchtfeuer\Mautic\Service\MauticAuthorizeService;
+use Leuchtfeuer\Mautic\Service\TagSynchronizationNotifier;
 use Mautic\Exception\UnexpectedResponseFormatException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -43,7 +45,8 @@ class AuthorizeMiddleware implements MiddlewareInterface, LoggerAwareInterface
     public function __construct(
         private readonly SegmentRepository $segmentRepository,
         private readonly TagRepository $tagRepository,
-        private readonly Context $context
+        private readonly Context $context,
+        private readonly TagSynchronizationNotifier $tagSynchronizationNotifier
     ) {}
 
     #[\Override]
@@ -115,7 +118,13 @@ class AuthorizeMiddleware implements MiddlewareInterface, LoggerAwareInterface
                 }
 
                 $this->segmentRepository->synchronizeSegments();
-                $this->tagRepository->synchronizeTags();
+                $error = $this->tagRepository->synchronizeTags();
+                if ($error instanceof TagSynchronizationError) {
+                    return new Response(
+                        $this->getStream($this->tagSynchronizationNotifier->getTitle(), $this->tagSynchronizationNotifier->getMessageWithoutHost()),
+                        400
+                    );
+                }
 
                 return null;
             }

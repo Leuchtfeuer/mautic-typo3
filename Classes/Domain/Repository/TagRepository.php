@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Leuchtfeuer\Mautic\Domain\Repository;
 
 use Doctrine\DBAL\Exception;
+use Leuchtfeuer\Mautic\Domain\Model\Dto\TagSynchronizationError;
 use Leuchtfeuer\Mautic\Mautic\AuthorizationFactory;
 use Mautic\Api\Tags;
 use Mautic\Exception\ContextNotFoundException;
@@ -40,25 +41,36 @@ class TagRepository extends AbstractRepository
         $this->tagsApi = $api;
     }
 
-    public function findAll(): array
+    public function synchronizeTags(): ?TagSynchronizationError
     {
-        return $this->tagsApi->getList('', 0, 999)['tags'] ?: [];
-    }
+        $response = $this->tagsApi->getList('', 0, 999);
 
-    public function synchronizeTags(): void
-    {
+        if (!isset($response['tags']) || !empty($response['errors'])) {
+            $error = new TagSynchronizationError(
+                (int)($response['errors'][0]['code'] ?? 500),
+                parse_url($this->authorization->getBaseUrl(), PHP_URL_HOST) ?: ''
+            );
+            $this->logger->error('Synchronizing tags from Mautic at {host} failed with code {code}', [
+                'code' => $error->code,
+                'host' => $error->host,
+            ]);
+
+            return $error;
+        }
+
         $availableTags = $this->getAvailableTags();
         $this->deleteAllTags();
-        $tags = $this->findAll();
         $time = time();
 
-        foreach ($tags as $tag) {
+        foreach ($response['tags'] as $tag) {
             if (isset($availableTags[$tag['id']])) {
                 $this->updateTag($tag, $time);
             } else {
                 $this->insertTag($tag, $time);
             }
         }
+
+        return null;
     }
 
     /**
@@ -69,7 +81,7 @@ class TagRepository extends AbstractRepository
         $queryBuilder = $this->getQueryBuilder();
         $result = $queryBuilder->select('*')
             ->from('tx_mautic_domain_model_tag')->where($queryBuilder->expr()->eq('title', $queryBuilder->createNamedParameter($title, Connection::PARAM_STR)))->executeQuery();
-        return $result->fetchAssociative();
+        return $result->fetchAssociative() ?: [];
     }
 
     protected function updateTag(array $tag, int $time): void

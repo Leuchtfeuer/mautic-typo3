@@ -628,8 +628,15 @@ class AssetDriver extends AbstractHierarchicalFilesystemDriver implements Logger
     {
         $temporaryPath = $this->getTemporaryPathForFile($fileIdentifier . '.' . $asset['extension']);
         try {
-            $content = (string)GeneralUtility::makeInstance(MauticHttpClient::class)->request($asset['downloadUrl'])->getBody();
+            GeneralUtility::makeInstance(MauticHttpClient::class)->request(
+                $asset['downloadUrl'],
+                'GET',
+                $this->getDownloadOptions($temporaryPath)
+            );
         } catch (\Exception $exception) {
+            if (is_file($temporaryPath)) {
+                unlink($temporaryPath);
+            }
             if (!$exception instanceof ConnectException) {
                 $this->logger->warning('Downloading Mautic asset {identifier} failed: {message}', [
                     'identifier' => $fileIdentifier,
@@ -638,7 +645,6 @@ class AssetDriver extends AbstractHierarchicalFilesystemDriver implements Logger
             }
             throw new \RuntimeException('Downloading file ' . $fileIdentifier . ' failed.', 1555571766, $exception);
         }
-        GeneralUtility::writeFile($temporaryPath, $content);
 
         if (!is_file($temporaryPath)) {
             throw new \RuntimeException('Copying file ' . $fileIdentifier . ' to temporary path failed.', 1555571767);
@@ -649,5 +655,26 @@ class AssetDriver extends AbstractHierarchicalFilesystemDriver implements Logger
         }
 
         return $temporaryPath;
+    }
+
+    /**
+     * Downloads run without a total time limit, so large assets complete as long as Mautic keeps sending data.
+     * cURL aborts the transfer once less than one byte per second arrives for the configured timeout.
+     *
+     * @return array<string, mixed>
+     */
+    private function getDownloadOptions(string $temporaryPath): array
+    {
+        $options = ['sink' => $temporaryPath];
+        $timeout = GeneralUtility::makeInstance(YamlConfiguration::class)->getTimeout();
+        if ($timeout > 0) {
+            $options += [
+                'connect_timeout' => $timeout,
+                'timeout' => 0,
+                'curl' => [CURLOPT_LOW_SPEED_LIMIT => 1, CURLOPT_LOW_SPEED_TIME => $timeout],
+            ];
+        }
+
+        return $options;
     }
 }

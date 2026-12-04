@@ -16,7 +16,8 @@ Added
 =====
 
 * New option ``timeout`` limits every request to Mautic to the given number of seconds (default ``5``). It can be set
-  in the new "misc" tab of the backend module, see :ref:`Installation <installation>` for details
+  in the new "misc" tab of the backend module, see :ref:`Installation <installation>` for details. ``0`` sets no
+  timeout of its own; the TYPO3 HTTP settings ``connect_timeout`` and ``timeout`` apply instead
 
 Changed
 =======
@@ -24,18 +25,40 @@ Changed
 * An unreachable Mautic instance no longer blocks the rendering of uncached pages: once a request has timed out, all
   further requests to Mautic within the same page request fail immediately and the page is delivered without Mautic
   content
-* Each failed request to Mautic is logged exactly once
+* An unreachable Mautic instance is logged as a warning once per page request
+* The PHP extension ``curl`` is now required
+* ``TagRepository::findAll()`` has been removed
+* ``TagRepository::synchronizeTags()`` now returns ``?TagSynchronizationError`` instead of ``void``. Classes that
+  override this method need to adjust their signature
 
 Fixed
 =====
 
 * Request bodies are forwarded to Mautic as a stream, so large asset uploads are no longer held in memory completely
+* Tags in TYPO3 stay unchanged when synchronizing them from Mautic fails. The backend shows the reason and what to do
+  next; a newly created tag that cannot be created in Mautic is removed again. If only the synchronization afterwards
+  fails, the backend points out that the tag may already exist in Mautic and appears after the next synchronization
+* Large assets are downloaded completely as long as Mautic keeps sending data. The download is written directly to a
+  temporary file and aborts only when the transfer stalls for longer than the configured ``timeout``
+
+Known Issues
+============
+
+* When a new tag cannot be created in Mautic, TYPO3 removes it again and shows the reason. Below that message, the
+  backend additionally reports that the record was not found and the edit form could not be loaded; this can be
+  ignored
 
 All Changes
 ===========
 
 This is a list of all changes in this release::
 
+    2026-12-02 [BUGFIX] Do not show Mautic host on authorization result page [TER-544] (Commit d3b9b88 by Sebastian Afeldt)
+    2026-12-02 [BUGFIX] Download Mautic assets until transfer stalls instead of fixed timeout [TER-545] (Commit 3fd9a46 by Sebastian Afeldt)
+    2026-12-02 [BUGFIX] Report failed tag synchronization in the backend [TER-544] (Commit dd0ffd4 by Sebastian Afeldt)
+    2026-12-02 [BUGFIX] Keep tags when fetching them from Mautic fails [TER-544] (Commit f4d194c by Sebastian Afeldt)
+    2026-11-27 [SECURITY] Do not log raw exception message on token refresh failure [TER-532] (Commit 440c86c by Sebastian Afeldt)
+    2026-11-27 [TASK] Exclude tests from TER archive [TER-532] (Commit 86fe4ea by Sebastian Afeldt)
     2026-11-27 Merge pull request #9 from Leuchtfeuer/feature/TER-532 (Commit b837f01 by Sebastian Afeldt)
     2026-11-25 [TASK] Fall back to default for invalid timeout values and tidy up [TER-532] (Commit 784570d by Sebastian Afeldt)
     2026-11-25 [TASK] Log each Mautic failure once and create authorize service via makeInstance [TER-532] (Commit c58a844 by Sebastian Afeldt)

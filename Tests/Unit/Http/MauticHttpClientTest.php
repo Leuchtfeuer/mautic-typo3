@@ -81,6 +81,17 @@ final class MauticHttpClientTest extends UnitTestCase
     }
 
     #[Test]
+    public function callerTimeoutOptionsAreKept(): void
+    {
+        $this->configuration->method('getTimeout')->willReturn(5);
+        $this->requestFactory->expects(self::once())->method('request')
+            ->with(self::URI, 'GET', ['timeout' => 0, 'connect_timeout' => 2])
+            ->willReturn(new Response(200));
+
+        $this->subject->request(self::URI, 'GET', ['timeout' => 0, 'connect_timeout' => 2]);
+    }
+
+    #[Test]
     public function timeoutIsReadOnEveryRequest(): void
     {
         $this->configuration->method('getTimeout')->willReturnOnConsecutiveCalls(5, 9);
