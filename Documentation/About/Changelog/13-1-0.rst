@@ -30,10 +30,13 @@ Changed
 * ``TagRepository::findAll()`` has been removed
 * ``TagRepository::synchronizeTags()`` now returns ``?TagSynchronizationError`` instead of ``void``. Classes that
   override this method need to adjust their signature
+* TYPO3 Forms (``typo3/cms-form``) is optional again; the temporary requirement from 13.0.2 has been lifted. Without
+  it, the Mautic finishers and the form synchronization are not available
 
 Fixed
 =====
 
+* The extension no longer throws an exception when TYPO3 Forms (``EXT:form``) is not installed
 * Request bodies are forwarded to Mautic as a stream, so large asset uploads are no longer held in memory completely
 * Tags in TYPO3 stay unchanged when synchronizing them from Mautic fails. The backend shows the reason and what to do
   next; a newly created tag that cannot be created in Mautic is removed again. If only the synchronization afterwards
@@ -53,6 +56,8 @@ All Changes
 
 This is a list of all changes in this release::
 
+    2026-12-07 [BUGFIX] Use own label for empty Mautic form selection [TER-524] [TER-525] (Commit f118048 by Oliver Heins)
+    2026-12-07 [BUGFIX] Make EXT:form optional again [TER-524] [TER-525] (Commit 489d836 by Oliver Heins)
     2026-12-02 [BUGFIX] Do not show Mautic host on authorization result page [TER-544] (Commit d3b9b88 by Sebastian Afeldt)
     2026-12-02 [BUGFIX] Download Mautic assets until transfer stalls instead of fixed timeout [TER-545] (Commit 3fd9a46 by Sebastian Afeldt)
     2026-12-02 [BUGFIX] Report failed tag synchronization in the backend [TER-544] (Commit dd0ffd4 by Sebastian Afeldt)
@@ -76,6 +81,7 @@ Contributors
 ============
 Following people have contributed to this release:
 
+* Oliver Heins
 * Sebastian Afeldt
 
 Thank you very much for your support. The next beer is on us! 🍻
