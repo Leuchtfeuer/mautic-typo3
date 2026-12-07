@@ -25,7 +25,7 @@ final class WithoutFormExtensionTest extends FunctionalTestCase
     protected array $testExtensionsToLoad = ['marketing_automation', 'mautic'];
 
     #[Test]
-    public function formIntegrationServicesAreNotRegistered(): void
+    public function containerBuildsWithoutFormIntegrationServices(): void
     {
         self::assertFalse($this->getContainer()->has(MauticFormHook::class));
         self::assertFalse($this->getContainer()->has(MauticContactFinisher::class));
