@@ -29,7 +29,7 @@ final class WithFormExtensionTest extends FunctionalTestCase
     #[Test]
     public function formIntegrationServicesAreRegistered(): void
     {
-        self::assertTrue($this->getContainer()->has(MauticFormHook::class));
+        self::assertInstanceOf(MauticFormHook::class, $this->getContainer()->get(MauticFormHook::class));
         self::assertTrue($this->getContainer()->has(MauticContactFinisher::class));
     }
 
