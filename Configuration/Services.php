@@ -27,6 +27,5 @@ return static function (ContainerConfigurator $container, ContainerBuilder $cont
     $services = $container->services();
     $services->defaults()->autowire()->autoconfigure();
     $services->load('Leuchtfeuer\\Mautic\\Domain\\Finishers\\', '../Classes/Domain/Finishers/*');
-    $services->load('Leuchtfeuer\\Mautic\\Domain\\Model\\FormElement\\', '../Classes/Domain/Model/FormElement/*');
     $services->set(MauticFormHook::class)->public();
 };
