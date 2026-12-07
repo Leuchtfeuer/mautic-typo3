@@ -56,8 +56,12 @@ All Changes
 
 This is a list of all changes in this release::
 
+    2026-12-07 [TASK] Instantiate form hook in functional test [TER-524] [TER-525] (Commit 6312d9d by Oliver Heins)
+    2026-12-07 [TASK] Name functional test after the behavior it guards [TER-524] [TER-525] (Commit 7474d02 by Oliver Heins)
+    2026-12-07 [TASK] Do not register Mautic form elements as services [TER-524] [TER-525] (Commit 8f31514 by Oliver Heins)
     2026-12-07 [BUGFIX] Use own label for empty Mautic form selection [TER-524] [TER-525] (Commit f118048 by Oliver Heins)
     2026-12-07 [BUGFIX] Make EXT:form optional again [TER-524] [TER-525] (Commit 489d836 by Oliver Heins)
+    2026-12-04 [BUGFIX] Report possibly created tag when synchronization fails [TER-544] (Commit f75b36f by Sebastian Afeldt)
     2026-12-02 [BUGFIX] Do not show Mautic host on authorization result page [TER-544] (Commit d3b9b88 by Sebastian Afeldt)
     2026-12-02 [BUGFIX] Download Mautic assets until transfer stalls instead of fixed timeout [TER-545] (Commit 3fd9a46 by Sebastian Afeldt)
     2026-12-02 [BUGFIX] Report failed tag synchronization in the backend [TER-544] (Commit dd0ffd4 by Sebastian Afeldt)
