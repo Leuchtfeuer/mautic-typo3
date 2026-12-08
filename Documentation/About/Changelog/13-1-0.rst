@@ -22,9 +22,9 @@ Added
 Changed
 =======
 
-* An unreachable Mautic instance no longer blocks the rendering of uncached pages: once a request has timed out, all
-  further requests to Mautic within the same page request fail immediately and the page is delivered without Mautic
-  content
+* An unreachable Mautic instance no longer blocks the rendering of uncached pages: once a request has timed out or
+  the connection has failed before a response, all further requests to Mautic within the same page request fail
+  immediately and the page is delivered without Mautic content
 * An unreachable Mautic instance is logged as a warning once per page request
 * The PHP extension ``curl`` is now required
 * ``TagRepository::findAll()`` has been removed
@@ -54,6 +54,7 @@ All Changes
 
 This is a list of all changes in this release::
 
+    2026-12-08 [BUGFIX] Treat transfer errors without response as Mautic outage [TER-532] (Commit ccbdd0c by Marcus Balasch)
     2026-12-08 [TASK] Create tags in Mautic only after DataHandler access checks [TER-532] [TER-557] (Commit 1742b88 by Marcus Balasch)
     2026-12-08 [TASK] Encode tag titles, reject invalid ones and drop possibly-created message [TER-532] [TER-557] (Commit 8b55382 by Marcus Balasch)
     2026-12-08 [TASK] Create tags in Mautic before TYPO3 writes the record [TER-532] [TER-557] (Commit c25d537 by Marcus Balasch)
