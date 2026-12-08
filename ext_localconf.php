@@ -62,14 +62,16 @@ call_user_func(function (): void {
         TCEmainHook::class;
 
     // Register form hooks for pushing forms to Mautic (moved from ext_tables.php)
-    $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['beforeFormDuplicate'][1489959059] =
-        MauticFormHook::class;
+    if (ExtensionManagementUtility::isLoaded('form')) {
+        $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['beforeFormDuplicate'][1489959059] =
+            MauticFormHook::class;
 
-    $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['beforeFormDelete'][1489959059] =
-        MauticFormHook::class;
+        $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['beforeFormDelete'][1489959059] =
+            MauticFormHook::class;
 
-    $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['beforeFormSave'][1489959059] =
-        MauticFormHook::class;
+        $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['beforeFormSave'][1489959059] =
+            MauticFormHook::class;
+    }
 
     //##################
     //       FORM      #

@@ -6,9 +6,7 @@ services:
 
   Leuchtfeuer\Mautic\:
     resource: '../Classes/*'
-
-  Leuchtfeuer\Mautic\Hooks\MauticFormHook:
-    public: true
+    exclude: '../Classes/{Hooks/MauticFormHook.php,Domain/Finishers,Domain/Model/FormElement}'
 
   Leuchtfeuer\Mautic\UserFunctions\Tracking:
     public: true

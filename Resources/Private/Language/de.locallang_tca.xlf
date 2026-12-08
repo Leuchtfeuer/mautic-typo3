@@ -24,6 +24,10 @@
                 <source>Insert a Mautic form via JavaScript.</source>
                 <target>Fügt dynamisch ein vorhandenes Mautic Formular auf der Webseite ein.</target>
             </trans-unit>
+            <trans-unit id="content_element.mautic_form.selectForm">
+                <source>Please choose a Mautic form</source>
+                <target>Bitte ein Mautic-Formular wählen</target>
+            </trans-unit>
 
             <trans-unit id="mautic.contact">
                 <source>Contact</source>

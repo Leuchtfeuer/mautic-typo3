@@ -64,7 +64,7 @@ $GLOBALS['TCA']['tt_content']['columns'] = array_replace_recursive(
                 'renderType' => 'selectSingle',
                 'items' => [
                     [
-                        'label' => 'LLL:EXT:form/Resources/Private/Language/Database.xlf:tt_content.pi_flexform.formframework.selectPersistenceIdentifier',
+                        'label' => 'LLL:EXT:mautic/Resources/Private/Language/locallang_tca.xlf:content_element.mautic_form.selectForm',
                         'value' => 0,
                     ],
                 ],

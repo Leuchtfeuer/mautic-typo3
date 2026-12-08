@@ -38,6 +38,9 @@ Adding this content element to a page will render the Mautic form on the fronten
 Syncing TYPO3 forms with Mautic
 ===============================
 
+This feature requires the TYPO3 form framework (``typo3/cms-form``). Without it, the Mautic form prototype, the
+Mautic finishers and the synchronization are not available.
+
 Instead of including forms from Mautic, the extension also allows you to sync your TYPO3 forms to Mautic. With this
 feature you can keep using the TYPO3 Forms environment (`EXT:form`) to create your forms, and make sure Mautic
 receives all the relevant data.
