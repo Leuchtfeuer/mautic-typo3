@@ -45,12 +45,13 @@ Instead of including forms from Mautic, the extension also allows you to sync yo
 feature you can keep using the TYPO3 Forms environment (`EXT:form`) to create your forms, and make sure Mautic
 receives all the relevant data.
 
-To start creating a form, go to the Forms module. Click the "Create a new form" button at the top. You can now name your
-form. Make sure to check the "Advanced settings" checkbox. Then click next.
+To start creating a form, go to the Forms module and click the "Create new form" button at the top. In the first step,
+select "Predefined form". A blank form always uses the standard prototype and is not synchronized with Mautic.
 
-In the next screen select "Mautic Form" under "Form prototype". Under "Start template" you can either select
-"Blank form" to start with a blank form, or "Simple contact form" to start with a simple template form. We recommend
-selecting the "Simple contact form" for the sake of this tutorial. then click next, and click next again.
+In the "Settings" step, select "Mautic Form" under "Form prototype". Under "Template" you can either select
+"Blank form" to start with an empty Mautic form, or "Simple contact form" to start with a simple template form. We
+recommend selecting the "Simple contact form" for the sake of this tutorial. Enter a name for your form and click next.
+Check the settings in the last step and confirm.
 
 You should now see the simple contact form before you in the form editor. Before we continue, let's save our form. By
 saving we automatically let Mautic know that a form has been created or updated.
