@@ -81,7 +81,7 @@ final class TCEmainHookTest extends UnitTestCase
 
         [$fieldArray] = $this->runHook();
 
-        self::assertNull($fieldArray);
+        self::assertSame([], $fieldArray);
     }
 
     #[Test]
@@ -95,7 +95,7 @@ final class TCEmainHookTest extends UnitTestCase
 
         [$fieldArray] = $this->runHook();
 
-        self::assertNull($fieldArray);
+        self::assertSame([], $fieldArray);
     }
 
     #[Test]
@@ -111,7 +111,7 @@ final class TCEmainHookTest extends UnitTestCase
 
         [$fieldArray, $dataHandler] = $this->runHook();
 
-        self::assertNull($fieldArray);
+        self::assertSame([], $fieldArray);
         self::assertArrayNotHasKey('NEW1', $dataHandler->substNEWwithIDs);
         self::assertArrayNotHasKey('NEW1', $dataHandler->substNEWwithIDs_table);
     }
@@ -126,7 +126,7 @@ final class TCEmainHookTest extends UnitTestCase
 
         [$fieldArray, $dataHandler] = $this->runHook();
 
-        self::assertNull($fieldArray);
+        self::assertSame([], $fieldArray);
         self::assertSame(7, $dataHandler->substNEWwithIDs['NEW1']);
         self::assertSame('tx_mautic_domain_model_tag', $dataHandler->substNEWwithIDs_table['NEW1']);
     }
@@ -134,7 +134,7 @@ final class TCEmainHookTest extends UnitTestCase
     #[Test]
     public function existingRecordIsNotTouched(): void
     {
-        [$fieldArray] = $this->runHook(id: 42);
+        [$fieldArray] = $this->runHook(status: 'update', id: 42);
 
         self::assertSame(['title' => 'Newsletter'], $fieldArray);
     }
@@ -153,28 +153,6 @@ final class TCEmainHookTest extends UnitTestCase
         [$fieldArray] = $this->runHook(fields: ['title' => '']);
 
         self::assertSame(['title' => ''], $fieldArray);
-    }
-
-    #[Test]
-    public function titleIsTrimmedBeforeCreatingAndFindingTheTag(): void
-    {
-        $this->registerMauticHttpClient();
-        $this->requestFactory->expects(self::once())->method('request')
-            ->with(self::TRACKING_URL)->willReturn(new Response(200));
-        $this->tagRepository->method('synchronizeTags')->willReturn(null);
-        $this->tagRepository->expects(self::once())->method('findTagByTitle')->with('Newsletter')->willReturn(['uid' => 7]);
-
-        [, $dataHandler] = $this->runHook(fields: ['title' => ' Newsletter ']);
-
-        self::assertSame(7, $dataHandler->substNEWwithIDs['NEW1']);
-    }
-
-    #[Test]
-    public function newTagWithBlankTitleIsNotTouched(): void
-    {
-        [$fieldArray] = $this->runHook(fields: ['title' => '   ']);
-
-        self::assertSame(['title' => '   '], $fieldArray);
     }
 
     #[Test]
@@ -199,7 +177,6 @@ final class TCEmainHookTest extends UnitTestCase
             'comma' => ['News, Letter'],
             'hash' => ['News #1'],
             'leading minus' => ['-Newsletter'],
-            'leading minus after trim' => [' -Newsletter'],
         ];
     }
 
@@ -208,11 +185,11 @@ final class TCEmainHookTest extends UnitTestCase
     public function invalidTitleIsRejectedWithoutContactingMautic(string $title): void
     {
         $this->tagRepository->expects(self::never())->method('synchronizeTags');
-        $this->registerNotifier()->expects(self::once())->method('addInvalidTagTitleMessage')->with(trim($title));
+        $this->registerNotifier()->expects(self::once())->method('addInvalidTagTitleMessage')->with($title);
 
         [$fieldArray] = $this->runHook(fields: ['title' => $title]);
 
-        self::assertNull($fieldArray);
+        self::assertSame([], $fieldArray);
     }
 
     #[Test]
@@ -227,7 +204,7 @@ final class TCEmainHookTest extends UnitTestCase
 
         [$fieldArray] = $this->runHook(fields: ['title' => 'News-Letter']);
 
-        self::assertNull($fieldArray);
+        self::assertSame([], $fieldArray);
     }
 
     private function registerMauticHttpClient(): void
@@ -245,14 +222,14 @@ final class TCEmainHookTest extends UnitTestCase
 
     /**
      * @param array<string, mixed> $fields
-     * @return array{0: ?array<string, mixed>, 1: DataHandler}
+     * @return array{0: array<string, mixed>, 1: DataHandler}
      */
-    private function runHook(string $table = 'tx_mautic_domain_model_tag', string|int $id = 'NEW1', array $fields = ['title' => 'Newsletter']): array
+    private function runHook(string $status = 'new', string $table = 'tx_mautic_domain_model_tag', string|int $id = 'NEW1', array $fields = ['title' => 'Newsletter']): array
     {
         $dataHandler = $this->createMock(DataHandler::class);
-        $incomingFieldArray = $fields;
-        (new TCEmainHook())->processDatamap_preProcessFieldArray($incomingFieldArray, $table, $id, $dataHandler);
+        $fieldArray = $fields;
+        (new TCEmainHook())->processDatamap_postProcessFieldArray($status, $table, $id, $fieldArray, $dataHandler);
 
-        return [$incomingFieldArray, $dataHandler];
+        return [$fieldArray, $dataHandler];
     }
 }

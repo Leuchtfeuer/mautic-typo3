@@ -21,27 +21,28 @@ use Leuchtfeuer\Mautic\Http\MauticHttpClient;
 use Leuchtfeuer\Mautic\Service\TagSynchronizationNotifier;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Utility\MathUtility;
 
 class TCEmainHook
 {
     private const TABLE = 'tx_mautic_domain_model_tag';
 
     /**
-     * Create new tags in Mautic before TYPO3 writes anything. The TYPO3 record is written only by the
-     * synchronization, so it gets Mautic's ID as uid; the DataHandler skips the incoming record.
+     * Create new tags in Mautic before TYPO3 writes anything. The DataHandler calls this hook only after its
+     * access checks and field evaluation. The TYPO3 record is written only by the synchronization, so it gets
+     * Mautic's ID as uid; the DataHandler skips the incoming record.
      *
-     * @param array<string, mixed>|null $incomingFieldArray
+     * @param array<string, mixed> $fieldArray
      */
-    public function processDatamap_preProcessFieldArray(?array &$incomingFieldArray, string $table, string|int $id, DataHandler $dataHandler): void
+    public function processDatamap_postProcessFieldArray(string $status, string $table, string|int $id, array &$fieldArray, DataHandler $dataHandler): void
     {
-        // Field evaluation (trim, required) runs only after this hook
-        $title = trim((string)($incomingFieldArray['title'] ?? ''));
-        if ($table !== self::TABLE || MathUtility::canBeInterpretedAsInteger($id) || $title === '') {
+        $title = (string)($fieldArray['title'] ?? '');
+        if ($table !== self::TABLE || $status !== 'new' || $title === '') {
             return;
         }
 
-        $incomingFieldArray = null;
+        // An empty field array skips the insert, as DataHandler::insertDB() needs a pid. Unlike null, it does not
+        // break processDatamap_afterDatabaseOperations hooks that require an array, e.g. the core's CreateSiteConfiguration.
+        $fieldArray = [];
 
         // Mautic splits tags at commas and removes tags starting with "-"; "#" is excluded as well
         if (strpbrk($title, ',#') !== false || str_starts_with($title, '-')) {
