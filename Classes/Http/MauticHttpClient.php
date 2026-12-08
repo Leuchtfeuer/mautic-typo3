@@ -15,6 +15,7 @@ namespace Leuchtfeuer\Mautic\Http;
 
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
 use Leuchtfeuer\Mautic\Domain\Model\Dto\YamlConfiguration;
 use Psr\Http\Client\ClientInterface;
@@ -67,7 +68,10 @@ final class MauticHttpClient implements ClientInterface, LoggerAwareInterface
 
         try {
             return $this->requestFactory->request($uri, $method, $options);
-        } catch (ConnectException $exception) {
+        } catch (ConnectException|RequestException $exception) {
+            if ($exception instanceof RequestException && $exception->hasResponse()) {
+                throw $exception;
+            }
             $this->mauticUnreachable = true;
             $this->logger->warning('Mautic at {host} is unreachable: {message}', [
                 'host' => $exception->getRequest()->getUri()->getHost(),

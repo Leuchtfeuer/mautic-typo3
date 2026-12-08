@@ -174,6 +174,36 @@ final class MauticHttpClientTest extends UnitTestCase
         $this->subject->request(self::URI);
     }
 
+    #[Test]
+    public function requestExceptionWithoutResponseIsLoggedOnceAndRethrown(): void
+    {
+        $this->configuration->method('getTimeout')->willReturn(5);
+        $exception = $this->createRequestExceptionWithoutResponse();
+        $this->requestFactory->method('request')->willThrowException($exception);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning');
+        $this->subject->setLogger($logger);
+
+        $this->expectExceptionObject($exception);
+        $this->subject->request(self::URI);
+    }
+
+    #[Test]
+    public function secondRequestFailsImmediatelyAfterRequestExceptionWithoutResponse(): void
+    {
+        $this->configuration->method('getTimeout')->willReturn(5);
+        $this->requestFactory->expects(self::once())->method('request')
+            ->willThrowException($this->createRequestExceptionWithoutResponse());
+
+        try {
+            $this->subject->request(self::URI);
+        } catch (RequestException) {
+        }
+
+        $this->expectException(ConnectException::class);
+        $this->subject->request(self::URI);
+    }
+
     /**
      * @return array<string, array{int}>
      */
@@ -207,5 +237,10 @@ final class MauticHttpClientTest extends UnitTestCase
     private function createConnectException(): ConnectException
     {
         return new ConnectException('Connection timed out', new Request('GET', self::URI));
+    }
+
+    private function createRequestExceptionWithoutResponse(): RequestException
+    {
+        return new RequestException('cURL error 56: Connection reset by peer', new Request('GET', self::URI));
     }
 }
