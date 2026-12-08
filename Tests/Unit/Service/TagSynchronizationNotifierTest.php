@@ -35,7 +35,7 @@ final class TagSynchronizationNotifierTest extends UnitTestCase
         'tags.notCreated.title' => 'Tag not created',
         'tags.notCreated' => 'Tag "%s" was not created.',
         'tags.error.notSynchronized' => 'The connection to Mautic works, but the tags could not be synchronized. Click "Synchronize Tags" at the tags field in the page properties.',
-        'tags.possiblyCreated' => 'Tag "%s" was possibly created in Mautic, but could not be synchronized and was removed from TYPO3. It appears after the next successful synchronization.',
+        'tags.invalidTitle' => 'Tag "%s" was not created. Tag titles must not contain a comma or "#" and must not start with "-".',
         'tags.missingInMautic' => 'The tag "%s" could not be created in Mautic. Create it directly in Mautic, then click "Synchronize Tags" at the tags field in the page properties.',
     ];
 
@@ -117,19 +117,6 @@ final class TagSynchronizationNotifierTest extends UnitTestCase
     }
 
     #[Test]
-    public function possiblyCreatedMessageNamesTagAndReasonAndIsStoredInSession(): void
-    {
-        $this->subject->addTagPossiblyCreatedMessage(new TagSynchronizationError(0, 'mautic.invalid'), 'Newsletter');
-
-        $message = $this->enqueuedMessages[0];
-        self::assertSame('Tags not synchronized', $message->getTitle());
-        self::assertStringStartsWith('Tag "Newsletter" was possibly created in Mautic', $message->getMessage());
-        self::assertStringContainsString('Mautic at mautic.invalid is not reachable.', $message->getMessage());
-        self::assertSame(ContextualFeedbackSeverity::ERROR, $message->getSeverity());
-        self::assertTrue($message->isSessionMessage());
-    }
-
-    #[Test]
     public function missingInMauticMessageIsStoredInSession(): void
     {
         $this->subject->addTagMissingInMauticMessage('Newsletter');
@@ -137,6 +124,18 @@ final class TagSynchronizationNotifierTest extends UnitTestCase
         $message = $this->enqueuedMessages[0];
         self::assertSame('Tag not created', $message->getTitle());
         self::assertStringContainsString('"Newsletter"', $message->getMessage());
+        self::assertSame(ContextualFeedbackSeverity::ERROR, $message->getSeverity());
+        self::assertTrue($message->isSessionMessage());
+    }
+
+    #[Test]
+    public function invalidTitleMessageNamesTagAndForbiddenCharactersAndIsStoredInSession(): void
+    {
+        $this->subject->addInvalidTagTitleMessage('News, #1');
+
+        $message = $this->enqueuedMessages[0];
+        self::assertSame('Tag not created', $message->getTitle());
+        self::assertSame('Tag "News, #1" was not created. Tag titles must not contain a comma or "#" and must not start with "-".', $message->getMessage());
         self::assertSame(ContextualFeedbackSeverity::ERROR, $message->getSeverity());
         self::assertTrue($message->isSessionMessage());
     }

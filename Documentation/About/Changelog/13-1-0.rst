@@ -38,7 +38,11 @@ Fixed
 * Tags in TYPO3 stay unchanged when synchronizing them from Mautic fails. The backend shows the reason and what to do
   next. A new tag is created in Mautic before TYPO3 saves anything; TYPO3 stores it only through the synchronization
   afterwards, with Mautic's ID. If Mautic cannot be reached, the tag is not saved in TYPO3. If only the synchronization
-  fails, the backend points out that the tag may already exist in Mautic and appears after the next synchronization
+  fails, the backend shows the synchronization error; a tag already created in Mautic appears after the next
+  successful synchronization
+* Tag titles are URL-encoded when the tag is created in Mautic, so titles with characters such as ``&`` or ``+``
+  arrive completely. Titles containing a comma or ``#`` or starting with ``-`` are rejected; Mautic would split a title
+  at a comma and remove a tag instead of adding it for a leading ``-``
 * Large assets are downloaded completely as long as Mautic keeps sending data. The download is written directly to a
   temporary file and aborts only when the transfer stalls for longer than the configured ``timeout``
 

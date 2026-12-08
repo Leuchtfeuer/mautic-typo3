@@ -154,8 +154,8 @@
             <trans-unit id="tags.notCreated">
                 <source>Tag "%s" was not created.</source>
             </trans-unit>
-            <trans-unit id="tags.possiblyCreated">
-                <source>Tag "%s" was possibly created in Mautic, but could not be synchronized and was removed from TYPO3. It appears after the next successful synchronization.</source>
+            <trans-unit id="tags.invalidTitle">
+                <source>Tag "%s" was not created. Tag titles must not contain a comma or "#" and must not start with "-".</source>
             </trans-unit>
             <trans-unit id="tags.missingInMautic">
                 <source>The tag "%s" could not be created in Mautic. Create it directly in Mautic, then click "Synchronize Tags" at the tags field in the page properties.</source>

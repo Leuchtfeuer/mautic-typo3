@@ -22,6 +22,7 @@ use Leuchtfeuer\Mautic\Domain\Repository\TagRepository;
 use Leuchtfeuer\Mautic\Hooks\TCEmainHook;
 use Leuchtfeuer\Mautic\Http\MauticHttpClient;
 use Leuchtfeuer\Mautic\Service\TagSynchronizationNotifier;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\NullLogger;
@@ -84,15 +85,13 @@ final class TCEmainHookTest extends UnitTestCase
     }
 
     #[Test]
-    public function failedSynchronizationSkipsRecordAndReportsItAsPossiblyCreated(): void
+    public function failedSynchronizationSkipsRecordAndReportsSynchronizationError(): void
     {
         $this->registerMauticHttpClient();
         $this->requestFactory->method('request')->willReturn(new Response(200));
         $error = new TagSynchronizationError(401, 'mautic.invalid');
         $this->tagRepository->method('synchronizeTags')->willReturn($error);
-        $notifier = $this->registerNotifier();
-        $notifier->expects(self::once())->method('addTagPossiblyCreatedMessage')->with($error, 'Newsletter');
-        $notifier->expects(self::never())->method('addFlashMessage');
+        $this->registerNotifier()->expects(self::once())->method('addFlashMessage')->with($error, true);
 
         [$fieldArray] = $this->runHook();
 
@@ -176,6 +175,59 @@ final class TCEmainHookTest extends UnitTestCase
         [$fieldArray] = $this->runHook(fields: ['title' => '   ']);
 
         self::assertSame(['title' => '   '], $fieldArray);
+    }
+
+    #[Test]
+    public function titleIsUrlEncodedForTrackingRequest(): void
+    {
+        $this->registerMauticHttpClient();
+        $this->requestFactory->expects(self::once())->method('request')
+            ->with('https://mautic.invalid/mtracking.gif?tags=News%20%26%20Letter%20%2B%20Co')
+            ->willReturn(new Response(200));
+        $this->tagRepository->method('synchronizeTags')->willReturn(null);
+        $this->tagRepository->expects(self::once())->method('findTagByTitle')->with('News & Letter + Co')->willReturn(['uid' => 7]);
+
+        $this->runHook(fields: ['title' => 'News & Letter + Co']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidTitles(): array
+    {
+        return [
+            'comma' => ['News, Letter'],
+            'hash' => ['News #1'],
+            'leading minus' => ['-Newsletter'],
+            'leading minus after trim' => [' -Newsletter'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('invalidTitles')]
+    public function invalidTitleIsRejectedWithoutContactingMautic(string $title): void
+    {
+        $this->tagRepository->expects(self::never())->method('synchronizeTags');
+        $this->registerNotifier()->expects(self::once())->method('addInvalidTagTitleMessage')->with(trim($title));
+
+        [$fieldArray] = $this->runHook(fields: ['title' => $title]);
+
+        self::assertNull($fieldArray);
+    }
+
+    #[Test]
+    public function minusInsideTitleIsAllowed(): void
+    {
+        $this->registerMauticHttpClient();
+        $this->requestFactory->expects(self::once())->method('request')
+            ->with('https://mautic.invalid/mtracking.gif?tags=News-Letter')
+            ->willReturn(new Response(200));
+        $this->tagRepository->method('synchronizeTags')->willReturn(null);
+        $this->tagRepository->method('findTagByTitle')->willReturn(['uid' => 7]);
+
+        [$fieldArray] = $this->runHook(fields: ['title' => 'News-Letter']);
+
+        self::assertNull($fieldArray);
     }
 
     private function registerMauticHttpClient(): void

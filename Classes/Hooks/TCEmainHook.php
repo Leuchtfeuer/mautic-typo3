@@ -43,12 +43,18 @@ class TCEmainHook
 
         $incomingFieldArray = null;
 
+        // Mautic splits tags at commas and removes tags starting with "-"; "#" is excluded as well
+        if (strpbrk($title, ',#') !== false || str_starts_with($title, '-')) {
+            GeneralUtility::makeInstance(TagSynchronizationNotifier::class)->addInvalidTagTitleMessage($title);
+            return;
+        }
+
         // Dirty way to create tags in Mautic
         $config = GeneralUtility::makeInstance(YamlConfiguration::class);
         // @extensionScannerIgnoreLine
         $baseUrl = $config->getBaseUrl();
         try {
-            GeneralUtility::makeInstance(MauticHttpClient::class)->request(sprintf('%s/mtracking.gif?tags=%s', $baseUrl, $title));
+            GeneralUtility::makeInstance(MauticHttpClient::class)->request(sprintf('%s/mtracking.gif?tags=%s', $baseUrl, rawurlencode($title)));
         } catch (GuzzleException $exception) {
             $host = parse_url($baseUrl, PHP_URL_HOST) ?: '';
             GeneralUtility::makeInstance(TagSynchronizationNotifier::class)
@@ -60,7 +66,7 @@ class TCEmainHook
         $tagRepository = GeneralUtility::makeInstance(TagRepository::class);
         $error = $tagRepository->synchronizeTags();
         if ($error instanceof TagSynchronizationError) {
-            GeneralUtility::makeInstance(TagSynchronizationNotifier::class)->addTagPossiblyCreatedMessage($error, $title);
+            GeneralUtility::makeInstance(TagSynchronizationNotifier::class)->addFlashMessage($error, true);
             return;
         }
 
