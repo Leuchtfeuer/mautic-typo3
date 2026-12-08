@@ -36,17 +36,11 @@ Fixed
 
 * Request bodies are forwarded to Mautic as a stream, so large asset uploads are no longer held in memory completely
 * Tags in TYPO3 stay unchanged when synchronizing them from Mautic fails. The backend shows the reason and what to do
-  next; a newly created tag that cannot be created in Mautic is removed again. If only the synchronization afterwards
+  next. A new tag is created in Mautic before TYPO3 saves anything; TYPO3 stores it only through the synchronization
+  afterwards, with Mautic's ID. If Mautic cannot be reached, the tag is not saved in TYPO3. If only the synchronization
   fails, the backend points out that the tag may already exist in Mautic and appears after the next synchronization
 * Large assets are downloaded completely as long as Mautic keeps sending data. The download is written directly to a
   temporary file and aborts only when the transfer stalls for longer than the configured ``timeout``
-
-Known Issues
-============
-
-* When a new tag cannot be created in Mautic, TYPO3 removes it again and shows the reason. Below that message, the
-  backend additionally reports that the record was not found and the edit form could not be loaded; this can be
-  ignored
 
 All Changes
 ===========

@@ -21,21 +21,27 @@ use Leuchtfeuer\Mautic\Http\MauticHttpClient;
 use Leuchtfeuer\Mautic\Service\TagSynchronizationNotifier;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\MathUtility;
 
 class TCEmainHook
 {
     private const TABLE = 'tx_mautic_domain_model_tag';
 
     /**
-     * Create tags in Mautic and synchronize them with TYPO3 to receive proper IDs
+     * Create new tags in Mautic before TYPO3 writes anything. The TYPO3 record is written only by the
+     * synchronization, so it gets Mautic's ID as uid; the DataHandler skips the incoming record.
+     *
+     * @param array<string, mixed>|null $incomingFieldArray
      */
-    public function processDatamap_afterDatabaseOperations(string $status, string $table, string $id, array $fields, DataHandler &$dataHandler): void
+    public function processDatamap_preProcessFieldArray(?array &$incomingFieldArray, string $table, string|int $id, DataHandler $dataHandler): void
     {
-        if ($status !== 'new' || $table !== self::TABLE || empty($fields['title'])) {
+        // Field evaluation (trim, required) runs only after this hook
+        $title = trim((string)($incomingFieldArray['title'] ?? ''));
+        if ($table !== self::TABLE || MathUtility::canBeInterpretedAsInteger($id) || $title === '') {
             return;
         }
 
-        $title = (string)$fields['title'];
+        $incomingFieldArray = null;
 
         // Dirty way to create tags in Mautic
         $config = GeneralUtility::makeInstance(YamlConfiguration::class);
@@ -44,40 +50,30 @@ class TCEmainHook
         try {
             GeneralUtility::makeInstance(MauticHttpClient::class)->request(sprintf('%s/mtracking.gif?tags=%s', $baseUrl, $title));
         } catch (GuzzleException $exception) {
-            $this->deleteTagRecord((int)$dataHandler->substNEWwithIDs[$id]);
             $host = parse_url($baseUrl, PHP_URL_HOST) ?: '';
             GeneralUtility::makeInstance(TagSynchronizationNotifier::class)
                 ->addFlashMessage(TagSynchronizationError::fromException($exception, $host), true, $title);
             return;
         }
 
-        // Synchronize tags to receive proper ids
+        // Synchronize tags to write the new tag with Mautic's ID as uid
         $tagRepository = GeneralUtility::makeInstance(TagRepository::class);
         $error = $tagRepository->synchronizeTags();
         if ($error instanceof TagSynchronizationError) {
-            $this->deleteTagRecord((int)$dataHandler->substNEWwithIDs[$id]);
             GeneralUtility::makeInstance(TagSynchronizationNotifier::class)->addTagPossiblyCreatedMessage($error, $title);
             return;
         }
 
-        // update record UID to display edit-form after syncing the new tag with Mautic to avoid error in case the
-        // AUTO_INCREMENT value of table 'tx_mautic_domain_model_tag' is different from Mautic's 'lead_tags' table
-        // (see issue https://github.com/mautic/mautic-typo3/issues/82)
         $newTag = $tagRepository->findTagByTitle($title);
         if ($newTag === []) {
             GeneralUtility::makeInstance(TagSynchronizationNotifier::class)->addTagMissingInMauticMessage($title);
             return;
         }
 
-        if ($newTag['uid'] !== $dataHandler->substNEWwithIDs[$id]) {
-            $dataHandler->substNEWwithIDs[$id] = $newTag['uid'];
-        }
-    }
-
-    private function deleteTagRecord(int $uid): void
-    {
-        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-        $dataHandler->start([], [self::TABLE => [$uid => ['delete' => 1]]]);
-        $dataHandler->process_cmdmap();
+        // Open the edit form of the synchronized record, whose uid is Mautic's ID
+        // (see issue https://github.com/mautic/mautic-typo3/issues/82). EditDocumentController resolves new
+        // records only via substNEWwithIDs_table, which the DataHandler fills on insert only.
+        $dataHandler->substNEWwithIDs[$id] = $newTag['uid'];
+        $dataHandler->substNEWwithIDs_table[$id] = self::TABLE;
     }
 }

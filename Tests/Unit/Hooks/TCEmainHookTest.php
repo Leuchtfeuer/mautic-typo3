@@ -40,6 +40,8 @@ final class TCEmainHookTest extends UnitTestCase
 
     private TagRepository&MockObject $tagRepository;
 
+    private MauticHttpClient $mauticHttpClient;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -48,9 +50,8 @@ final class TCEmainHookTest extends UnitTestCase
         $configuration->method('getTimeout')->willReturn(5);
         GeneralUtility::setSingletonInstance(YamlConfiguration::class, $configuration);
         $this->requestFactory = $this->createMock(RequestFactory::class);
-        $client = new MauticHttpClient($this->requestFactory, $configuration);
-        $client->setLogger(new NullLogger());
-        GeneralUtility::addInstance(MauticHttpClient::class, $client);
+        $this->mauticHttpClient = new MauticHttpClient($this->requestFactory, $configuration);
+        $this->mauticHttpClient->setLogger(new NullLogger());
         $this->tagRepository = $this->createMock(TagRepository::class);
         GeneralUtility::setSingletonInstance(TagRepository::class, $this->tagRepository);
     }
@@ -58,44 +59,50 @@ final class TCEmainHookTest extends UnitTestCase
     #[Test]
     public function newTagIsCreatedInMauticViaClientWithTimeout(): void
     {
+        $this->registerMauticHttpClient();
         $this->requestFactory->expects(self::once())->method('request')
             ->with(self::TRACKING_URL, 'GET', ['timeout' => 5, 'connect_timeout' => 5])
             ->willReturn(new Response(200));
         $this->tagRepository->method('findTagByTitle')->willReturn(['uid' => 42]);
 
-        $this->createTag();
+        $this->runHook();
     }
 
     #[Test]
-    public function failedTrackingRequestRemovesTagAndReportsIt(): void
+    public function failedTrackingRequestSkipsRecordAndReportsIt(): void
     {
+        $this->registerMauticHttpClient();
         $this->requestFactory->method('request')
             ->willThrowException(new ConnectException('Connection timed out', new Request('GET', self::TRACKING_URL)));
-        $this->expectTagRecordIsDeleted();
         $this->tagRepository->expects(self::never())->method('synchronizeTags');
         $this->registerNotifier()->expects(self::once())->method('addFlashMessage')
             ->with(new TagSynchronizationError(0, 'mautic.invalid'), true, 'Newsletter');
 
-        $this->createTag();
+        [$fieldArray] = $this->runHook();
+
+        self::assertNull($fieldArray);
     }
 
     #[Test]
-    public function failedSynchronizationRemovesTagAndReportsItAsPossiblyCreated(): void
+    public function failedSynchronizationSkipsRecordAndReportsItAsPossiblyCreated(): void
     {
+        $this->registerMauticHttpClient();
         $this->requestFactory->method('request')->willReturn(new Response(200));
         $error = new TagSynchronizationError(401, 'mautic.invalid');
         $this->tagRepository->method('synchronizeTags')->willReturn($error);
-        $this->expectTagRecordIsDeleted();
         $notifier = $this->registerNotifier();
         $notifier->expects(self::once())->method('addTagPossiblyCreatedMessage')->with($error, 'Newsletter');
         $notifier->expects(self::never())->method('addFlashMessage');
 
-        $this->createTag();
+        [$fieldArray] = $this->runHook();
+
+        self::assertNull($fieldArray);
     }
 
     #[Test]
-    public function tagMissingInMauticIsReportedWithoutSecondDelete(): void
+    public function tagMissingInMauticSkipsRecordAndReportsIt(): void
     {
+        $this->registerMauticHttpClient();
         $this->requestFactory->method('request')->willReturn(new Response(200));
         $this->tagRepository->method('synchronizeTags')->willReturn(null);
         $this->tagRepository->method('findTagByTitle')->willReturn([]);
@@ -103,17 +110,77 @@ final class TCEmainHookTest extends UnitTestCase
         $notifier->expects(self::once())->method('addTagMissingInMauticMessage')->with('Newsletter');
         $notifier->expects(self::never())->method('addFlashMessage');
 
-        self::assertSame(42, $this->createTag()->substNEWwithIDs['NEW1']);
+        [$fieldArray, $dataHandler] = $this->runHook();
+
+        self::assertNull($fieldArray);
+        self::assertArrayNotHasKey('NEW1', $dataHandler->substNEWwithIDs);
+        self::assertArrayNotHasKey('NEW1', $dataHandler->substNEWwithIDs_table);
     }
 
     #[Test]
-    public function syncedTagReplacesNewRecordUid(): void
+    public function syncedTagSkipsRecordAndPointsNewIdToMauticId(): void
     {
+        $this->registerMauticHttpClient();
         $this->requestFactory->method('request')->willReturn(new Response(200));
         $this->tagRepository->method('synchronizeTags')->willReturn(null);
         $this->tagRepository->method('findTagByTitle')->willReturn(['uid' => 7]);
 
-        self::assertSame(7, $this->createTag()->substNEWwithIDs['NEW1']);
+        [$fieldArray, $dataHandler] = $this->runHook();
+
+        self::assertNull($fieldArray);
+        self::assertSame(7, $dataHandler->substNEWwithIDs['NEW1']);
+        self::assertSame('tx_mautic_domain_model_tag', $dataHandler->substNEWwithIDs_table['NEW1']);
+    }
+
+    #[Test]
+    public function existingRecordIsNotTouched(): void
+    {
+        [$fieldArray] = $this->runHook(id: 42);
+
+        self::assertSame(['title' => 'Newsletter'], $fieldArray);
+    }
+
+    #[Test]
+    public function otherTableIsNotTouched(): void
+    {
+        [$fieldArray] = $this->runHook(table: 'pages');
+
+        self::assertSame(['title' => 'Newsletter'], $fieldArray);
+    }
+
+    #[Test]
+    public function newTagWithoutTitleIsNotTouched(): void
+    {
+        [$fieldArray] = $this->runHook(fields: ['title' => '']);
+
+        self::assertSame(['title' => ''], $fieldArray);
+    }
+
+    #[Test]
+    public function titleIsTrimmedBeforeCreatingAndFindingTheTag(): void
+    {
+        $this->registerMauticHttpClient();
+        $this->requestFactory->expects(self::once())->method('request')
+            ->with(self::TRACKING_URL)->willReturn(new Response(200));
+        $this->tagRepository->method('synchronizeTags')->willReturn(null);
+        $this->tagRepository->expects(self::once())->method('findTagByTitle')->with('Newsletter')->willReturn(['uid' => 7]);
+
+        [, $dataHandler] = $this->runHook(fields: ['title' => ' Newsletter ']);
+
+        self::assertSame(7, $dataHandler->substNEWwithIDs['NEW1']);
+    }
+
+    #[Test]
+    public function newTagWithBlankTitleIsNotTouched(): void
+    {
+        [$fieldArray] = $this->runHook(fields: ['title' => '   ']);
+
+        self::assertSame(['title' => '   '], $fieldArray);
+    }
+
+    private function registerMauticHttpClient(): void
+    {
+        GeneralUtility::addInstance(MauticHttpClient::class, $this->mauticHttpClient);
     }
 
     private function registerNotifier(): TagSynchronizationNotifier&MockObject
@@ -124,21 +191,16 @@ final class TCEmainHookTest extends UnitTestCase
         return $notifier;
     }
 
-    private function expectTagRecordIsDeleted(): void
-    {
-        $deletingDataHandler = $this->createMock(DataHandler::class);
-        $deletingDataHandler->expects(self::once())->method('start')
-            ->with([], ['tx_mautic_domain_model_tag' => [42 => ['delete' => 1]]]);
-        $deletingDataHandler->expects(self::once())->method('process_cmdmap');
-        GeneralUtility::addInstance(DataHandler::class, $deletingDataHandler);
-    }
-
-    private function createTag(): DataHandler
+    /**
+     * @param array<string, mixed> $fields
+     * @return array{0: ?array<string, mixed>, 1: DataHandler}
+     */
+    private function runHook(string $table = 'tx_mautic_domain_model_tag', string|int $id = 'NEW1', array $fields = ['title' => 'Newsletter']): array
     {
         $dataHandler = $this->createMock(DataHandler::class);
-        $dataHandler->substNEWwithIDs = ['NEW1' => 42];
-        (new TCEmainHook())->processDatamap_afterDatabaseOperations('new', 'tx_mautic_domain_model_tag', 'NEW1', ['title' => 'Newsletter'], $dataHandler);
+        $incomingFieldArray = $fields;
+        (new TCEmainHook())->processDatamap_preProcessFieldArray($incomingFieldArray, $table, $id, $dataHandler);
 
-        return $dataHandler;
+        return [$incomingFieldArray, $dataHandler];
     }
 }
