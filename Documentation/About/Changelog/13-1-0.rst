@@ -40,9 +40,9 @@ Fixed
 * Request bodies are forwarded to Mautic as a stream, so large asset uploads are no longer held in memory completely
 * Tags in TYPO3 stay unchanged when synchronizing them from Mautic fails. The backend shows the reason and what to do
   next. A new tag is created in Mautic before TYPO3 saves anything, but only after TYPO3 has checked the user's
-  permission to create it; TYPO3 stores it only through the synchronization afterwards, with Mautic's ID. If Mautic cannot be reached, the tag is not saved in TYPO3. If only the synchronization
-  fails, the backend shows the synchronization error; a tag already created in Mautic appears after the next
-  successful synchronization
+  permission to create it; TYPO3 stores it only through the synchronization afterwards, with Mautic's ID. If Mautic
+  cannot be reached, the tag is not saved in TYPO3. If only the synchronization fails, the backend shows the
+  synchronization error; a tag already created in Mautic appears after the next successful synchronization
 * Tag titles are URL-encoded when the tag is created in Mautic, so titles with characters such as ``&`` or ``+``
   arrive completely. Titles containing a comma or ``#`` or starting with ``-`` are rejected; Mautic would split a title
   at a comma and remove a tag instead of adding it for a leading ``-``
@@ -54,6 +54,9 @@ All Changes
 
 This is a list of all changes in this release::
 
+    2026-12-08 [TASK] Create tags in Mautic only after DataHandler access checks [TER-532] [TER-557] (Commit 1742b88 by Marcus Balasch)
+    2026-12-08 [TASK] Encode tag titles, reject invalid ones and drop possibly-created message [TER-532] [TER-557] (Commit 8b55382 by Marcus Balasch)
+    2026-12-08 [TASK] Create tags in Mautic before TYPO3 writes the record [TER-532] [TER-557] (Commit c25d537 by Marcus Balasch)
     2026-12-07 [TASK] Instantiate form hook in functional test [TER-524] [TER-525] (Commit 6312d9d by Oliver Heins)
     2026-12-07 [TASK] Name functional test after the behavior it guards [TER-524] [TER-525] (Commit 7474d02 by Oliver Heins)
     2026-12-07 [TASK] Do not register Mautic form elements as services [TER-524] [TER-525] (Commit 8f31514 by Oliver Heins)
@@ -83,6 +86,7 @@ Contributors
 ============
 Following people have contributed to this release:
 
+* Marcus Balasch
 * Oliver Heins
 * Sebastian Afeldt
 
